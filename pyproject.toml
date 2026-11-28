@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "personyze"
+dynamic = ["version"]
+description = "Server-side personalization and A/B testing with Personyze. No required dependencies."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Personyze", email = "support@personyze.com" }]
+keywords = ["personyze", "personalization", "ab-testing", "experiments", "recommendations"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP",
+    "Typing :: Typed",
+]
+
+# Intentionally empty: this package sits in front of a page render, so it must
+# not drag a dependency tree (and a version conflict) into a checkout path.
+dependencies = []
+
+[project.optional-dependencies]
+django = ["Django>=3.2"]
+flask = ["Flask>=2.0"]
+dev = ["pytest>=7.0"]
+
+[project.urls]
+Homepage = "https://personyze.com"
+Documentation = "https://personyze.com/wiki/guide:server-side"
+
+# personyze/__init__.py's __version__ is the only copy (it also goes into the
+# User-Agent, and the two copies had drifted: 0.1.0 there, 1.0.0 here).
+[tool.hatch.version]
+path = "personyze/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["personyze"]
+
+[tool.hatch.build.targets.sdist]
+include = ["personyze", "tests", "README.md", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -47,7 +47,7 @@ path = "personyze/__init__.py"
 packages = ["personyze"]
 
 [tool.hatch.build.targets.sdist]
-include = ["personyze", "tests", "README.md", "pyproject.toml"]
+include = ["personyze", "tests", "README.md", "CHANGELOG.md", "pyproject.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

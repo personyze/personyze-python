@@ -518,6 +518,7 @@ you why:
 - **popups and overlays** — actions with no placeholder;
 - placeholders picked with the visual picker, written with the tag's own selector
   extensions, or pointing at a form field or table row;
+- placeholders limited to some pages, or with a different place on different pages;
 - selectors outside what the SDK matches: type, `#id`, `.class`, attributes,
   the four combinators, `:not()` and the structural pseudo-classes
   (`:nth-child()` and kin). That covers every real placeholder selector but about

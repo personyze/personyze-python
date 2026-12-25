@@ -17,6 +17,7 @@ from personyze.inject import (
     Placeholder,
     Unit,
     allocate,
+    html_change_has_spots,
     inject_units,
     open_tag_end,
     parse_html_change,
@@ -72,6 +73,26 @@ class TestPlacement(unittest.TestCase):
         self.assertEqual(parse_html_change('{"ae_where":"after","add_elem":"div"}'), ("after", "div"))
         self.assertEqual(parse_html_change('{"ae_where": "replace"}'), ("replace", "font"))
         self.assertEqual(parse_html_change("{ae_where:'sideways'}"), ("inside", "font"))
+
+    def test_a_placeholder_with_pages_or_spots_is_left_to_the_tag(self):
+        spots = placeholder(10, "#hero", has_spots=True)
+        reason = "placeholder 10 shows in different places on different pages, which needs the browser tag"
+        page, report = inject_units(PAGE, [unit(1, "<i>A</i>", [spots, placeholder(11, "slot")])])
+        self.assertEqual(page, PAGE)
+        self.assertEqual(report["injected"], [])
+        self.assertEqual(report["skipped"], [{"action_id": 1, "reason": reason}])
+        # A plain one before it is still filled: the tag tries it first too.
+        report = inject_units(PAGE, [unit(1, "<i>A</i>", [placeholder(11, "slot"), spots])])[1]
+        self.assertEqual(report["skipped"], [])
+        self.assertEqual(len(report["injected"]), 1)
+
+    def test_html_change_has_spots(self):
+        self.assertIs(html_change_has_spots('{"ae_where":"after","add_elem":"div","pages":["*/product/*"]}'), True)
+        self.assertIs(
+            html_change_has_spots('{"ae_where":"after","spots":[{"pages":["group:7"],"html_id":"#b","ae_where":"after"}]}'), True
+        )
+        for plain in ("", "{ae_where:'after', add_elem:'div'}", '{"ae_where":"after"}', '{"pages":[],"spots":[]}', '{"spots":"x"}', "null", "[1]"):
+            self.assertIs(html_change_has_spots(plain), False, plain)
 
     def test_an_image_is_always_replaced_unless_before_or_after(self):
         self.assertRegex(inject_units(PAGE, [unit(1, "<i>A</i>", [placeholder(10, "img")])])[0], r"\n<i>A</i>\n</body>")

@@ -122,6 +122,9 @@ class Placeholder:
     add_elem: str = "font"
     style_empty: str = ""
     style_occupied: str = ""
+    #: It shows on some pages only, or at a different element on different pages.
+    #: Which of them is this page's, only the browser tag decides - see :func:`allocate`.
+    has_spots: bool = False
 
 
 @dataclass(frozen=True)
@@ -179,6 +182,11 @@ def allocate(units: Iterable[Unit], resolve: Callable[[Placeholder], Union[T, st
     ``resolve`` says what a placeholder is on this page, or - as a string - why it
     is nothing here. Asked once per placeholder. The result is in fill order: the
     placeholder its first unit went into first.
+
+    A placeholder with spots (``has_spots``) ends the search: the unit is left to
+    the tag. ``html_id`` is then only one of its places, and maybe not one of this
+    page's. Nor may the unit go on to its next placeholder: the tag, which knows the
+    page, may well show it in this one.
     """
     resolved: Dict[int, Union[T, str]] = {}
     filled: "OrderedDict[int, Filled[T]]" = OrderedDict()
@@ -187,6 +195,9 @@ def allocate(units: Iterable[Unit], resolve: Callable[[Placeholder], Union[T, st
         reason = "" if unit.placeholders else "no placeholder: a popup or overlay, which needs the browser tag"
         into: Optional[Filled[T]] = None
         for placeholder in unit.placeholders:
+            if placeholder.has_spots:
+                reason = "placeholder {0} shows in different places on different pages, which needs the browser tag".format(placeholder.id)
+                break
             if placeholder.id not in resolved:
                 resolved[placeholder.id] = resolve(placeholder)
             target = resolved[placeholder.id]
@@ -393,6 +404,17 @@ def parse_html_change(text: str) -> Tuple[str, str]:
     return (where if where in ("before", "after", "replace") else "inside", add_match.group(1).lower() if add_match else "font")
 
 
+def html_change_has_spots(text: str) -> bool:
+    """Does ``html_change`` limit the placeholder to some pages (``pages``), or give
+    it other elements on other pages (``spots``)? Only the panel's JSON form can: a
+    JS literal is older than both."""
+    try:
+        change = json.loads(text or "")
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(change, dict) and any(isinstance(change.get(key), list) and len(change[key]) > 0 for key in ("pages", "spots"))
+
+
 def _js_string(text: str) -> str:
     """``JSON.stringify(text)``, so the reasons read as the Node port's do."""
     return json.dumps(text, ensure_ascii=False)
@@ -587,7 +609,8 @@ def _to_action_content(row: Mapping[str, Any]) -> ActionContent:
 
 
 def _to_placeholder(row: Mapping[str, Any]) -> Placeholder:
-    where, add_elem = parse_html_change(str(row.get("html_change") or ""))
+    html_change = str(row.get("html_change") or "")
+    where, add_elem = parse_html_change(html_change)
     max_units = row.get("units_count_max")
     return Placeholder(
         id=_int(row.get("id"), 0) or 0,
@@ -598,4 +621,5 @@ def _to_placeholder(row: Mapping[str, Any]) -> Placeholder:
         add_elem=add_elem,
         style_empty=str(row.get("style_override_empty") or "").strip(),
         style_occupied=str(row.get("style_override_occupied") or "").strip(),
+        has_spots=html_change_has_spots(html_change),
     )

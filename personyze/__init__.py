@@ -33,7 +33,7 @@ The package has no required dependencies; Django and Flask support lives in
 # The one place the version is written: pyproject.toml reads it from here
 # ([tool.hatch.version]). It used to be written twice, and the copy here said
 # 0.1.0 while the package was 1.0.0 - so every request's User-Agent was wrong.
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 from .client import CONTEXT_FIELDS, DEFAULT_BASE_URL, DEFAULT_TIMEOUT, MAX_RETRIES, Client  # noqa: E402
 from .aio import AsyncClient, AsyncPooledTransport, default_async_transport  # noqa: E402
